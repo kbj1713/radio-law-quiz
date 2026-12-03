@@ -126,11 +126,7 @@ td:last-child{font-weight:650;text-align:right;padding-left:10px}
       <button class="chip on" data-mode="all">전체</button>
       <button class="chip" data-mode="todo">안 푼 문제</button>
       <button class="chip" data-mode="wrong">틀린 문제</button>
-      <button class="chip" data-mode="hot">2회 이상 나온 문제</button>
-      <button class="chip" data-mode="seen">한 번이라도 나온 문제</button>
-      <button class="chip" id="studyBtn">공부 순서</button>
-      <button class="chip" id="shuffleBtn">순서 섞기</button>
-      <button class="chip" id="numsBtn">숫자 모음</button>
+      <button class="chip" id="studyBtn">기출 문제</button>
       <button class="chip" id="resetBtn">기록 초기화</button>
     </div>
     <div class="sels">
@@ -172,7 +168,7 @@ const KEY = "jeonpa_quiz_v2";
 const BASE = DATA.qs.map(q => q.n);
 const byN = Object.fromEntries(DATA.qs.map(q => [q.n, q]));
 const hits = q => q.hist ? q.hist.length : 0;
-// 공부 순서: 시험에 나온 횟수 많은 순 → 기출 없는 1차 → 기출 없는 2·3차 (같으면 번호순)
+// 기출 문제 순서: 시험에 나온 횟수 많은 순 → 기출 없는 1차 → 기출 없는 2·3차 (같으면 번호순)
 const STUDY = DATA.qs.slice().sort((x, y) => hits(y) - hits(x) || (x.set === 1 ? 0 : 1) - (y.set === 1 ? 0 : 1) || x.n - y.n).map(q => q.n);
 let state = {}, order = BASE.slice(), mode = "all", sec = "", set = "", view = "single", idx = 0;
 
@@ -180,7 +176,7 @@ function load(){
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "{}");
     state = s.state || {};
-    if (Array.isArray(s.order) && s.order.length === BASE.length) order = s.order;
+    if (Array.isArray(s.order) && s.order.join(",") === STUDY.join(",")) order = STUDY.slice();
     if (s.view) view = s.view; else view = window.matchMedia("(min-width: 760px)").matches ? "list" : "single";
     if (typeof s.idx === "number") idx = s.idx;
     if (["1","2","3"].includes(s.set)) set = s.set;
@@ -196,8 +192,6 @@ function items(){
   let it = order.map(n => byN[n]).filter(inScope);
   if (mode === "todo") it = it.filter(q => !(q.n in state));
   if (mode === "wrong") it = it.filter(q => (q.n in state) && state[q.n] !== q.a);
-  if (mode === "hot") it = it.filter(q => q.freq === 2);
-  if (mode === "seen") it = it.filter(q => q.freq >= 1);
   return it;
 }
 
@@ -286,18 +280,10 @@ document.querySelectorAll(".chip[data-mode]").forEach(b => b.addEventListener("c
 secSel.onchange = e => { sec = e.target.value; idx = 0; save(); render(true); };
 setSel.onchange = e => { set = e.target.value; idx = 0; save(); render(true); };
 viewBtn.onclick = () => { view = view === "single" ? "list" : "single"; save(); render(true); };
-shuffleBtn.onclick = () => {
-  if (isShuffled() && !isStudy()) order = BASE.slice();
-  else { order = BASE.slice(); for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
-  idx = 0; syncShuffle(); save(); render(true);
-};
 function syncShuffle(){
-  const sh = isShuffled() && !isStudy();
-  shuffleBtn.classList.toggle("on", sh); shuffleBtn.textContent = sh ? "번호순으로" : "순서 섞기";
-  studyBtn.classList.toggle("on", isStudy()); studyBtn.textContent = isStudy() ? "번호순으로" : "공부 순서";
+  studyBtn.classList.toggle("on", isStudy()); studyBtn.textContent = isStudy() ? "번호순으로" : "기출 문제";
 }
 studyBtn.onclick = () => { order = isStudy() ? BASE.slice() : STUDY.slice(); idx = 0; syncShuffle(); save(); render(true); };
-numsBtn.onclick = () => { numsBox.open = true; numsBox.scrollIntoView({behavior:"smooth"}); };
 resetBtn.onclick = () => {
   if (!confirm("풀이 기록을 모두 지울까요?")) return;
   state = {}; order = BASE.slice(); idx = 0; syncShuffle(); save(); render(true);
