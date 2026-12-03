@@ -127,8 +127,8 @@ td:last-child{font-weight:650;text-align:right;padding-left:10px}
       <button class="chip on" data-mode="all">전체</button>
       <button class="chip" data-mode="todo">안 푼 문제</button>
       <button class="chip" data-mode="wrong">틀린 문제</button>
-      <button class="chip" data-mode="hot">빈출만</button>
-      <button class="chip" data-mode="seen">기출 포함</button>
+      <button class="chip" data-mode="hot">2회 이상 나온 문제</button>
+      <button class="chip" data-mode="seen">한 번이라도 나온 문제</button>
       <button class="chip" id="shuffleBtn">순서 섞기</button>
       <button class="chip" id="numsBtn">숫자 모음</button>
       <button class="chip" id="resetBtn">기록 초기화</button>
@@ -152,7 +152,7 @@ td:last-child{font-weight:650;text-align:right;padding-left:10px}
     <table id="numTbl"></table>
   </details>
 
-  <p class="note">현행 「전파법」(2026.10.22 시행)·「전파법 시행령」(2026.10.20 개정) 조문으로 만든 예상문제입니다. 2차 세트(101~150)는 1차와 겹치지 않는 조문·각도로 만들었습니다. "빈출"은 육상무선통신사 기출 9회차(2017.10~2023.03)에서 같은 내용이 2회 이상, "기출"은 1회 나온 문제입니다. 기출이 아니며 ITU 전파규칙·무선설비규칙은 포함하지 않았습니다. 합격 기준(면제교육 이수 시): 전파법규 20문항 중 12문항(60점) 이상. 풀이 기록은 이 기기의 브라우저에만 저장됩니다.</p>
+  <p class="note">현행 「전파법」(2026.10.22 시행)·「전파법 시행령」(2026.10.20 개정) 조문으로 만든 예상문제입니다. 2차 세트(101~150)는 1차와 겹치지 않는 조문·각도로 만들었습니다. "시험 N회"는 공개된 육상무선통신사 시험 9번(2017.10~2023.03) 중 같은 내용이 나온 횟수입니다. 기출이 아니며 ITU 전파규칙·무선설비규칙은 포함하지 않았습니다. 합격 기준(면제교육 이수 시): 전파법규 20문항 중 12문항(60점) 이상. 풀이 기록은 이 기기의 브라우저에만 저장됩니다.</p>
 </div>
 
 <nav class="nav" aria-label="문제 이동">
@@ -217,7 +217,7 @@ function cardHTML(q){
   }).join("");
   const si = DATA.sections.indexOf(q.sec);
   return `<article class="card" id="q${q.n}">
-    <div class="meta"><span>${ROMAN[si]}. ${esc(q.sec)}</span><span>${q.freq === 2 ? '<span class="tagh">빈출</span>' : q.freq === 1 ? '<span class="tagk">기출</span>' : ""}${q.set === 2 ? '<span class="tag2">2차</span>' : ""}${q.n}번</span></div>
+    <div class="meta"><span>${ROMAN[si]}. ${esc(q.sec)}</span><span>${q.hist ? `<span class="${q.freq === 2 ? "tagh" : "tagk"}">시험 ${q.hist.length}회</span>` : ""}${q.set === 2 ? '<span class="tag2">2차</span>' : ""}${q.n}번</span></div>
     <div class="q"><span class="num">${q.n}.</span>${esc(q.q)}</div>
     <div class="opts">${opts}</div>
     <div class="exp ${answered ? "show" : ""}">
