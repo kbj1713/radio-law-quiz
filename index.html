@@ -129,6 +129,7 @@ td:last-child{font-weight:650;text-align:right;padding-left:10px}
       <button class="chip" data-mode="wrong">틀린 문제</button>
       <button class="chip" data-mode="hot">2회 이상 나온 문제</button>
       <button class="chip" data-mode="seen">한 번이라도 나온 문제</button>
+      <button class="chip" id="studyBtn">공부 순서</button>
       <button class="chip" id="shuffleBtn">순서 섞기</button>
       <button class="chip" id="numsBtn">숫자 모음</button>
       <button class="chip" id="resetBtn">기록 초기화</button>
@@ -171,6 +172,9 @@ const ROMAN = ["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ","Ⅷ","Ⅸ","Ⅹ","Ⅺ"
 const KEY = "jeonpa_quiz_v2";
 const BASE = DATA.qs.map(q => q.n);
 const byN = Object.fromEntries(DATA.qs.map(q => [q.n, q]));
+const hits = q => q.hist ? q.hist.length : 0;
+// 공부 순서: 시험에 나온 횟수 많은 순 → 기출 없는 1차 → 기출 없는 2·3차 (같으면 번호순)
+const STUDY = DATA.qs.slice().sort((x, y) => hits(y) - hits(x) || (x.set === 1 ? 0 : 1) - (y.set === 1 ? 0 : 1) || x.n - y.n).map(q => q.n);
 let state = {}, order = BASE.slice(), mode = "all", sec = "", set = "", view = "single", idx = 0;
 
 function load(){
@@ -187,6 +191,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify({state, order, v
 const inScope = q => (!sec || q.sec === sec) && (!set || String(q.set) === set);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const isShuffled = () => order.join(",") !== BASE.join(",");
+const isStudy = () => order.join(",") === STUDY.join(",");
 
 function items(){
   let it = order.map(n => byN[n]).filter(inScope);
@@ -246,7 +251,10 @@ function render(scrollTop){
   } else {
     let html = "", last = null;
     for (const q of it){
-      if (!isShuffled() && q.sec + q.set !== last){ html += `<h2 class="sec-title">${!set && q.set > 1 ? q.set + "차 · " : ""}${ROMAN[DATA.sections.indexOf(q.sec)]}. ${esc(q.sec)}</h2>`; last = q.sec + q.set; }
+      if (isStudy()){
+        const g = hits(q) ? `시험 ${hits(q)}회 나온 문제` : (q.set === 1 ? "기출 없음 · 1차" : "기출 없음 · 2·3차");
+        if (g !== last){ html += `<h2 class="sec-title">${g}</h2>`; last = g; }
+      } else if (!isShuffled() && q.sec + q.set !== last){ html += `<h2 class="sec-title">${!set && q.set > 1 ? q.set + "차 · " : ""}${ROMAN[DATA.sections.indexOf(q.sec)]}. ${esc(q.sec)}</h2>`; last = q.sec + q.set; }
       html += cardHTML(q);
     }
     list.innerHTML = html;
@@ -280,11 +288,16 @@ secSel.onchange = e => { sec = e.target.value; idx = 0; save(); render(true); };
 setSel.onchange = e => { set = e.target.value; idx = 0; save(); render(true); };
 viewBtn.onclick = () => { view = view === "single" ? "list" : "single"; save(); render(true); };
 shuffleBtn.onclick = () => {
-  if (isShuffled()) order = BASE.slice();
+  if (isShuffled() && !isStudy()) order = BASE.slice();
   else { order = BASE.slice(); for (let i = order.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } }
   idx = 0; syncShuffle(); save(); render(true);
 };
-function syncShuffle(){ shuffleBtn.classList.toggle("on", isShuffled()); shuffleBtn.textContent = isShuffled() ? "번호순으로" : "순서 섞기"; }
+function syncShuffle(){
+  const sh = isShuffled() && !isStudy();
+  shuffleBtn.classList.toggle("on", sh); shuffleBtn.textContent = sh ? "번호순으로" : "순서 섞기";
+  studyBtn.classList.toggle("on", isStudy()); studyBtn.textContent = isStudy() ? "번호순으로" : "공부 순서";
+}
+studyBtn.onclick = () => { order = isStudy() ? BASE.slice() : STUDY.slice(); idx = 0; syncShuffle(); save(); render(true); };
 numsBtn.onclick = () => { numsBox.open = true; numsBox.scrollIntoView({behavior:"smooth"}); };
 resetBtn.onclick = () => {
   if (!confirm("풀이 기록을 모두 지울까요?")) return;
